@@ -7,6 +7,7 @@
 
 ## Contributors
 
+- Mirko D'Addiego <mirko.daddiego@provincia.pescara.it>
 - Nikhil Agrawal <nikhil.agrawal@mettlelabs.ai>
 - Nicola Squartini @ Dipartimento per la trasformazione
 - Salvatore Laiso @ E&Y
