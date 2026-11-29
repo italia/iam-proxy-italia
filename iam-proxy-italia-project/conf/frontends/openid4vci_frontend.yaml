@@ -728,6 +728,7 @@ config:
             entity_id: entity_id.example # this is an example value, in production environment it should be the entity_id of the trusted source of the credential
             dataset_id: dataset_id.example # this is an example value, in production environment it should be the identifier of the dataset used as source for the credential
       jwks: *metadata_jwks
+      jwks_uri: /.well-known/jwt-vc-issuer # path-only; published as <base_url>/<name>/.well-known/jwt-vc-issuer
       trust_frameworks_supported:
         - it_cie
         - it_wallet

@@ -3000,8 +3000,8 @@ test = ["pytest", "pytest-mock"]
 [package.source]
 type = "git"
 url = "https://github.com/italia/eudi-wallet-it-python"
-reference = "2.9.0"
-resolved_reference = "44505983bbc0bf41cd32679969385f1b8b84238e"
+reference = "2.10.0"
+resolved_reference = "1ab4caa881f435dadc1ba70b59568459ab7a46f2"
 
 [[package]]
 name = "pyflakes"
@@ -4293,4 +4293,4 @@ test = ["flake8", "lxml", "msgpack", "pip-audit", "pyOpenSSL", "pygments", "pyte
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11.5,<4.0"
-content-hash = "8eb44d8258e7fcc1e37b36a2e1fbfccae25823c52f83f7a3b154f4fe922a741c"
+content-hash = "ebd1ef03679c2f6c22657669fa5a091e3ca347bafd1e7dcde69158adc81cc9d1"
