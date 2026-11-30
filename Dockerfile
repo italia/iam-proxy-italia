@@ -1,3 +1,32 @@
+# --- BUILDER ---
+FROM alpine:3.22 AS builder
+
+# Build deps for native extensions (ahocorasick-rs, cryptography, uwsgi, …).
+# git is required for git+https dependencies in pyproject.toml.
+RUN apk add --no-cache \
+    tzdata mailcap xmlsec \
+    libffi-dev openssl-dev python3-dev py3-pip openssl \
+    build-base gcc wget bash pcre-dev git ca-certificates
+
+# Install poetry on the system interpreter so it is not copied into the runtime venv.
+RUN pip3 install --upgrade pip --break-system-packages \
+ && pip3 install poetry --break-system-packages
+
+ENV VIRTUAL_ENV=/.venv
+RUN python3 -m venv $VIRTUAL_ENV
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+
+COPY pyproject.toml poetry.lock /
+
+WORKDIR /
+# Building ahocorasick-rs on Alpine downloads a Rust toolchain into /root/.cache.
+# Removing the cache in the same layer keeps about 1.8 GB out of the image.
+RUN poetry config virtualenvs.in-project true \
+ && poetry install --no-root \
+ && pip install --no-cache-dir pdbpp \
+ && rm -rf /root/.cache
+
+# --- RUNTIME ---
 FROM alpine:3.22
 
 # Metadata params
@@ -19,29 +48,18 @@ LABEL org.opencontainers.image.authors=$AUTHORS \
       org.opencontainers.image.description="Docker Image di iam-proxy-italia."
 
 ENV BASEDIR="/satosa_proxy"
-RUN mkdir $BASEDIR
-
-RUN addgroup -S satosa && adduser -S satosa -G satosa && chown satosa:satosa $BASEDIR
+RUN mkdir $BASEDIR \
+ && addgroup -S satosa && adduser -S satosa -G satosa && chown satosa:satosa $BASEDIR
 
 # "tzdata"  package is required to set timezone with TZ environment
 # "mailcap" package is required to add mimetype support
-RUN apk add --update --no-cache tzdata mailcap xmlsec libffi-dev openssl-dev python3-dev py3-pip openssl build-base gcc wget bash pcre-dev
+# Runtime only: no build-base/gcc/python3-dev/poetry
+RUN apk add --no-cache \
+    tzdata mailcap xmlsec openssl python3 bash wget pcre libffi ca-certificates
 
-# Set up Python virtual environment
 ENV VIRTUAL_ENV=/.venv
-RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
-RUN pip3 install --upgrade pip --break-system-packages
-RUN pip3 install flake8 pipx poetry --break-system-packages
-
-# COPY poetry.lock /
-COPY pyproject.toml /
-
-RUN poetry self update
-RUN poetry config virtualenvs.in-project true
-RUN poetry install
-RUN poetry add setuptools
-RUN poetry add pdbpp
+COPY --from=builder /.venv /.venv
 
 WORKDIR $BASEDIR/
