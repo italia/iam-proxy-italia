@@ -1,11 +1,26 @@
-FROM alpine:3.22
+# --- BUILDER ---
+FROM alpine:3.22 AS builder
 
 RUN apk add --no-cache \
-    python3 py3-pip build-base gcc libffi-dev openssl-dev bash
+    python3 py3-pip build-base gcc libffi-dev openssl-dev
 
 RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY iam-proxy-italia-project-demo-examples/oidc_rp/requirements.txt /requirements.txt
+
+RUN pip install --upgrade pip setuptools \
+ && pip install --no-cache-dir -r /requirements.txt \
+ && rm -rf /root/.cache
+
+# --- RUNTIME ---
+FROM alpine:3.22
+
+RUN apk add --no-cache python3 libffi openssl bash ca-certificates
 
 ENV PATH="/opt/venv/bin:$PATH"
+
+COPY --from=builder /opt/venv /opt/venv
 
 WORKDIR /rp-demo-project
 
@@ -20,9 +35,6 @@ COPY iam-proxy-italia-project-demo-examples/djangosaml2_sp/static/bootstrap-ital
 COPY iam-proxy-italia-project-demo-examples/djangosaml2_sp/static/bootstrap-italia/fonts ./static/bootstrap-italia/fonts
 COPY iam-proxy-italia-project-demo-examples/oidc_rp/settings.py .
 COPY iam-proxy-italia-project-demo-examples/oidc_rp/i18n ./i18n
-
-RUN pip install --upgrade pip setuptools \
-    && pip install --no-cache-dir -r requirements.txt
 
 COPY iam-proxy-italia-project-demo-examples/oidc_rp/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
