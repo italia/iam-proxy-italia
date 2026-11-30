@@ -40,7 +40,9 @@ COPY pyproject.toml /
 
 RUN poetry self update
 RUN poetry config virtualenvs.in-project true
-RUN poetry install
+# Building ahocorasick-rs on Alpine downloads a Rust toolchain into /root/.cache.
+# Removing the cache in the same layer keeps about 1.8 GB out of the image.
+RUN poetry install && rm -rf /root/.cache
 RUN poetry add setuptools
 RUN poetry add pdbpp
 
