@@ -31,6 +31,9 @@ wallet_instance:
     - iso_18045_basic
   certification: https://registry.example.org
   oauth_authorization_server: !ENV OAUTH_AUTHORIZATION_SERVER
+  # trusted_root_certs_dir and trusted_root_certs apply together (inline overrides/adds).
+  trusted_root_certs_dir: /trusted_roots
+  # trusted_root_certs: []
 
 credential_issuers: !ENV CREDENTIAL_ISSUER_URL
 eudiw_lotl: !ENV EUDIW_LOTL_URL

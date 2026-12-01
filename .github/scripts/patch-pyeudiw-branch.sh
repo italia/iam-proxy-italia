@@ -60,7 +60,12 @@ for BRANCH in "${BRANCH_CANDIDATES[@]}"; do
     # Replace git+URL (with or without existing @ref) so we get a single ref, e.g. git+...@2.0.1 -> git+....git@dev
     sed -i "s|git+${PYEUDIW_REPO_URL}\([^\" ]*\)|git+${PYEUDIW_REPO_GIT}@${BRANCH}|g" pyproject.toml
     sed -i "s|git = \"${PYEUDIW_REPO_URL}\"|git = \"${PYEUDIW_REPO_GIT}\", rev = \"${BRANCH}\"|g" pyproject.toml
+    # Dockerfile COPYs poetry.lock; regenerate after the pin change so the build context stays valid.
     rm -f poetry.lock
+    if ! command -v poetry >/dev/null 2>&1; then
+      pip install "poetry>=2.3.3"
+    fi
+    poetry lock
     exit 0
   fi
 done

@@ -81,7 +81,7 @@ services:
       - iam-proxy-italia
 
   iam-proxy-italia:
-    image: ghcr.io/italia/iam-proxy-italia:v3.10.1
+    image: ghcr.io/italia/iam-proxy-italia:v3.11.0
     # Build the local Dockerfile when this tag is not on the registry.
     pull_policy: build
     build:
@@ -196,6 +196,7 @@ services:
     volumes:
       - ./iam-proxy-italia-project:/satosa_proxy:rwx
       - ./pyeudiw-healthcheck.sh:/satosa_proxy/pyeudiw-healthcheck.sh:ro
+      - ./certs/x509:/certs/x509:ro
       # - ../../eudi-wallet-it-python/pyeudiw:/.venv/lib/python3.12/site-packages/pyeudiw:ro
       # - iam-proxy-italia-data:/satosa_proxy # to be used for external volumes
     working_dir: /satosa_proxy
@@ -275,7 +276,7 @@ services:
       - demo
       - storage_mongo
       - oidc
-    image: ghcr.io/italia/spid-cie-oidc-django:v1.7.2
+    image: ghcr.io/italia/spid-cie-oidc-django:v1.8.0
     container_name: trust-anchor
     working_dir: /django-project
     entrypoint: "sh /entrypoint.sh"
@@ -286,7 +287,10 @@ services:
       - ./spid_cie_oidc_django/entrypoint.sh:/entrypoint.sh:ro
       - ./spid_cie_oidc_django/prepare.sh:/prepare.sh:ro
       - ./spid_cie_oidc_django/prepare_dump.py:/prepare_dump.py:ro
+      - ./spid_cie_oidc_django/sync_x509_iaca.py:/sync_x509_iaca.py:ro
       - ./spid_cie_oidc_django/healthcheck.sh:/healthcheck.sh:ro
+      - ./certs/x509:/certs/x509:rw
+      - ./certs/x509-ca:/certs/x509-ca:ro
     networks:
       iam-proxy-italia:
         aliases:
@@ -306,13 +310,14 @@ services:
       TRUST_ANCHOR_URL: ${TRUST_ANCHOR_URL:-http://trust-anchor.example.org:5002}
       OPENID_CIE_PROVIDER_URL: ${OPENID_CIE_PROVIDER_URL:-http://cie-provider.example.org:8002/oidc/op}
       RP_URL: "https://${SATOSA_HOSTNAME:-iam-proxy-italia.example.org}/CieOidcRp"
+      X509_EXPORT_DIR: /certs/x509
 
   cie-provider:
     profiles:
       - demo
       - storage_mongo
       - oidc
-    image: ghcr.io/italia/spid-cie-oidc-django:v1.7.2
+    image: ghcr.io/italia/spid-cie-oidc-django:v1.8.0
     container_name: cie-provider
     working_dir: /django-project
     entrypoint: "sh /entrypoint.sh"
@@ -433,7 +438,7 @@ services:
       - oidc
       - wallet
       - wallet_instance_demo
-    image: ghcr.io/italia/iam-proxy-italia-wallet-instance-demo:1.3.2
+    image: ghcr.io/italia/iam-proxy-italia-wallet-instance-demo:1.5.0-1
     container_name: wallet-instance-demo
     restart: "no"
     ports:
@@ -441,6 +446,8 @@ services:
     volumes:
       - "${WALLET_INSTANCE_CONFIG_DIR:-./wallet-instance-demo/config}:/application/config:rw"
       - "${WALLET_INSTANCE_CERTS_DIR:-./wallet-instance-demo/certs}:/certs:ro"
+      # Nested under /certs fails: /certs is already a read-only bind for TLS.
+      - "${WALLET_INSTANCE_X509_TRUST_DIR:-./certs/x509}:/trusted_roots:rw"
       # - "${WALLET_INSTANCE_APP_DIR:-../../iam-proxy-italia-wallet-instance-demo/app}:/application/app:rw"
     environment:
       CONFIG_DIR: /application/config

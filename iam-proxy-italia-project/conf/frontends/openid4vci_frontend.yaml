@@ -908,64 +908,35 @@ config:
       config:
         include_issued_jwt_header_param: true # include x5c header in the issued jwt
         issuer_id: "x509_san_dns:iam-proxy-italia.example.org"
-        certificate_authorities:
-          trust-anchor.example.com: |
-              -----BEGIN CERTIFICATE-----
-              MIICkzCCAjigAwIBAgIUGY/4Yx8tPYeFiitmO9Otisucj8MwCgYIKoZIzj0EAwIw
-              aTEhMB8GA1UEAwwYdHJ1c3QtYW5jaG9yLmV4YW1wbGUuY29tMQswCQYDVQQGEwJJ
-              VDEiMCAGCSqGSIb3DQEJARYTaW5mb0BjYS5leGFtcGxlLmNvbTETMBEGA1UECgwK
-              RXhhbXBsZSBDQTAeFw0yNjExMTExNzA0NTFaFw0yNzExMTIxNzA0NTFaMGkxITAf
-              BgNVBAMMGHRydXN0LWFuY2hvci5leGFtcGxlLmNvbTELMAkGA1UEBhMCSVQxIjAg
-              BgkqhkiG9w0BCQEWE2luZm9AY2EuZXhhbXBsZS5jb20xEzARBgNVBAoMCkV4YW1w
-              bGUgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQcwyP/IWz8kcypK7AVo15h
-              bdbSe/84L5TNJ9TXJTwF312BhYiA6exI39Nhrzg6BLgLT7wtPQzGxJnscFdzo0pd
-              o4G9MIG6MBIGA1UdEwEB/wQIMAYBAf8CAQEwPgYDVR0fBDcwNTAzoDGgL4YtaHR0
-              cHM6Ly90cnVzdC1hbmNob3IuZXhhbXBsZS5jb20veDUwOS9jcmwucGVtMEUGA1Ud
-              EQQ+MDyGIGh0dHBzOi8vdHJ1c3QtYW5jaG9yLmV4YW1wbGUuY29tghh0cnVzdC1h
-              bmNob3IuZXhhbXBsZS5jb20wHQYDVR0OBBYEFP25OKBsmZ93YN52B9ueyGxKaIcr
-              MAoGCCqGSM49BAMCA0kAMEYCIQCFuG41DjlilJOhsf7DvuPGlxJAV/+uR/mnO2eC
-              fLGRbQIhAJSwlAjbx6j80cyIw0bS3x/fq/rymWXaui6nzSM+7VeB
-              -----END CERTIFICATE-----
+        # certificate_authorities_dir and certificate_authorities are applied together.
+        # Inline entries override the same CA key loaded from the directory.
+        certificate_authorities_dir: /certs/x509
+        certificate_authorities: {}
 
-        leaf_certificate_chains_by_ca: # X.509 chains in PEM format. Please note: Leaf's certificate MUST be related to metadata_jwks[0]
-          trust-anchor.example.com:
+        leaf_certificate_chains_by_ca: # demo: leaf only (IACA signs leaf). Longer chains still supported.
+          trust-anchor.example.org:
             - |
               -----BEGIN CERTIFICATE-----
-              MIICsjCCAlegAwIBAgIUM3NTCBkHrY+qdrcK7QC/gR2zAjUwCgYIKoZIzj0EAwIw
-              fTEhMB8GA1UEAwwYaW50ZXJtZWRpYXRlLmV4YW1wbGUuY29tMQswCQYDVQQGEwJJ
-              VDEsMCoGCSqGSIb3DQEJARYdaW5mb0BpbnRlcm1lZGlhdGUuZXhhbXBsZS5jb20x
-              HTAbBgNVBAoMFEV4YW1wbGUgSW50ZXJtZWRpYXRlMB4XDTI2MTExMTE3MDQ1MVoX
-              DTI3MTExMjE3MDQ1MVowgYYxJTAjBgNVBAMMHGlhbS1wcm94eS1pdGFsaWEuZXhh
-              bXBsZS5vcmcxCzAJBgNVBAYTAklUMTAwLgYJKoZIhvcNAQkBFiFpbmZvQGlhbS1w
-              cm94eS1pdGFsaWEuZXhhbXBsZS5vcmcxHjAcBgNVBAoMFUlBTSBQcm94eSBJdGFs
-              aWEgTGVhZjBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABKPCON6EWJlZOcemZqtv
-              zYvvnBw+UvNakw/+XELptgLZRrhbyuxVw6ZXEpbb8H/HyvEyL7rX0UeSZqcvulHu
-              yFSjgaowgacwDAYDVR0TAQH/BAIwADBXBgNVHREEUDBOhi5odHRwczovL2lhbS1w
-              cm94eS1pdGFsaWEuZXhhbXBsZS5vcmcvb3BlbmlkNHZwghxpYW0tcHJveHktaXRh
-              bGlhLmV4YW1wbGUub3JnMB0GA1UdDgQWBBRRDrg24vrfmgV74E0hEXjprsV6PTAf
-              BgNVHSMEGDAWgBQAQjHNeKJgv+bnzrP9EduPr7vNrzAKBggqhkjOPQQDAgNJADBG
-              AiEA1NlHfOpQR4fhNKr2nB7X09XXfwnW1IZ13aukAVgqh+UCIQD6Dqmxsc4e+mAS
-              p0kQz35o1v/19s2FTWFXjggt3LCnOg==
-              -----END CERTIFICATE-----
-            - |
-              -----BEGIN CERTIFICATE-----
-              MIIChjCCAi2gAwIBAgIUT5v1hMoi1C+GMG9Y5j+UAr0PtmwwCgYIKoZIzj0EAwIw
-              aTEhMB8GA1UEAwwYdHJ1c3QtYW5jaG9yLmV4YW1wbGUuY29tMQswCQYDVQQGEwJJ
-              VDEiMCAGCSqGSIb3DQEJARYTaW5mb0BjYS5leGFtcGxlLmNvbTETMBEGA1UECgwK
-              RXhhbXBsZSBDQTAeFw0yNjExMTExNzA0NTFaFw0yNzExMTIxNzA0NTFaMH0xITAf
-              BgNVBAMMGGludGVybWVkaWF0ZS5leGFtcGxlLmNvbTELMAkGA1UEBhMCSVQxLDAq
-              BgkqhkiG9w0BCQEWHWluZm9AaW50ZXJtZWRpYXRlLmV4YW1wbGUuY29tMR0wGwYD
-              VQQKDBRFeGFtcGxlIEludGVybWVkaWF0ZTBZMBMGByqGSM49AgEGCCqGSM49AwEH
-              A0IABOaMsxEI+als530HtHsLP6TqigWUmhmCUGEVNk3U69etkqOII+Mr5x61tTKO
-              9wJixK7A07YkD2TNxKWg3mlwNEmjgZ4wgZswEgYDVR0TAQH/BAgwBgEB/wIBADBF
-              BgNVHREEPjA8hiBodHRwczovL2ludGVybWVkaWF0ZS5leGFtcGxlLmNvbYIYaW50
-              ZXJtZWRpYXRlLmV4YW1wbGUuY29tMB0GA1UdDgQWBBQAQjHNeKJgv+bnzrP9EduP
-              r7vNrzAfBgNVHSMEGDAWgBT9uTigbJmfd2DedgfbnshsSmiHKzAKBggqhkjOPQQD
-              AgNHADBEAiBteK6Yp6BysY+47VjSfLm9ueXzPF8c440BWMCBcngKQQIgGE2iwSRb
-              xZ99LPMVCc0XHu3PUrb9/MNjeAHY5rUxuMk=
+              MIIC7DCCApGgAwIBAgIUZb+88VhGpuQd3rHe3zoWGZJymfkwCgYIKoZIzj0EAwIw
+              TzELMAkGA1UEBhMCSVQxHTAbBgNVBAoMFEV4YW1wbGUgVHJ1c3QgQW5jaG9yMSEw
+              HwYDVQQDDBh0cnVzdC1hbmNob3IuZXhhbXBsZS5vcmcwHhcNMjYxMjAxMTU0ODMz
+              WhcNMjcxMjAxMTU1MzMzWjBUMQswCQYDVQQGEwJJVDEeMBwGA1UECgwVSUFNIFBy
+              b3h5IEl0YWxpYSBMZWFmMSUwIwYDVQQDDBxpYW0tcHJveHktaXRhbGlhLmV4YW1w
+              bGUub3JnMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo8I43oRYmVk5x6Zmq2/N
+              i++cHD5S81qTD/5cQum2AtlGuFvK7FXDplcSltvwf8fK8TIvutfRR5Jmpy+6Ue7I
+              VKOCAUQwggFAMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgWgMB0GA1UdJQQW
+              MBQGCCsGAQUFBwMCBggrBgEFBQcDATB9BgNVHREEdjB0ghxpYW0tcHJveHktaXRh
+              bGlhLmV4YW1wbGUub3JnhiRodHRwczovL2lhbS1wcm94eS1pdGFsaWEuZXhhbXBs
+              ZS5vcmeGLmh0dHBzOi8vaWFtLXByb3h5LWl0YWxpYS5leGFtcGxlLm9yZy9vcGVu
+              aWQ0dnAwQgYDVR0fBDswOTA3oDWgM4YxaHR0cDovL3RydXN0LWFuY2hvci5leGFt
+              cGxlLm9yZzo1MDAyL3g1MDkvY3JsLnBlbTAfBgNVHSMEGDAWgBSsuIoHx2mho3qA
+              bT1BUJ1mceCD5zAdBgNVHQ4EFgQUUQ64NuL635oFe+BNIRF46a7Fej0wCgYIKoZI
+              zj0EAwIDSQAwRgIhAK8VqImd/abxVZjdtse86Xzi7olLaZ7muQYMA0cLtXijAiEA
+              lQNKMaRJjF6EDqBlzzS/J9knYqXxw+hiFmM/0r+52Dg=
               -----END CERTIFICATE-----
 
         private_keys: *metadata_jwks # the keys must be the same because the key at position 0 must correspond to the one from which the certificate at position 0 of the chain `leaf_certificate_chains_by_ca` is derived
+
 
   # Mongodb database configuration
   # Configuration for retrieving user datas, it stores user attributes required to

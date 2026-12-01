@@ -188,6 +188,8 @@ function initialize_satosa {
   mkdir -p ./spid_cie_oidc_django
   mkdir -p ./wallet-instance-demo/config
   mkdir -p ./wallet-instance-demo/certs
+  mkdir -p ./certs/x509
+  mkdir -p ./certs/x509-ca
   mkdir -p ./pagopa-wallet-cli/data
   # Container runs as wct (uid 1001). Nested files from host runs are often
   # uid 1000 mode 644; chmod only the top dir leaves wct.db and logs unwritable.
@@ -205,6 +207,11 @@ function initialize_satosa {
   init_files ./spid_cie_oidc_django/healthcheck.sh "Federation authorities" "cp -R ../iam-proxy-italia-project-demo-examples/spid_cie_oidc_django/* ./spid_cie_oidc_django/"
   init_files ./wallet-instance-demo/config/app_config.yaml "wallet instance demo config" "cp -a ../iam-proxy-italia-project-demo-examples/iam-proxy-italia-wallet-instance-demo/. ./wallet-instance-demo/config/"
   chmod 777 ./wallet-instance-demo/config || true
+  # Demo IACA private key is gitignored under certs/x509-ca; seed from examples when missing.
+  init_files ./certs/x509-ca/trust-anchor.example.org.key.pem "demo IACA private key" "cp ../iam-proxy-italia-project-demo-examples/certs/x509-ca/trust-anchor.example.org.key.pem ./certs/x509-ca/trust-anchor.example.org.key.pem"
+  chmod a+r ./certs/x509-ca/trust-anchor.example.org.key.pem || true
+  # Wallet and trust-anchor share this dir (rw); allow non-root container users to write exports.
+  chmod -R a+rwX ./certs/x509 || true
 
   rm -Rf ./iam-proxy-italia-project/static
 
