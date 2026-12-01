@@ -287,7 +287,10 @@ services:
       - ./spid_cie_oidc_django/entrypoint.sh:/entrypoint.sh:ro
       - ./spid_cie_oidc_django/prepare.sh:/prepare.sh:ro
       - ./spid_cie_oidc_django/prepare_dump.py:/prepare_dump.py:ro
+      - ./spid_cie_oidc_django/sync_x509_iaca.py:/sync_x509_iaca.py:ro
       - ./spid_cie_oidc_django/healthcheck.sh:/healthcheck.sh:ro
+      - ./certs/x509:/certs/x509:rw
+      - ./certs/x509-ca:/certs/x509-ca:ro
     networks:
       iam-proxy-italia:
         aliases:
@@ -307,6 +310,7 @@ services:
       TRUST_ANCHOR_URL: ${TRUST_ANCHOR_URL:-http://trust-anchor.example.org:5002}
       OPENID_CIE_PROVIDER_URL: ${OPENID_CIE_PROVIDER_URL:-http://cie-provider.example.org:8002/oidc/op}
       RP_URL: "https://${SATOSA_HOSTNAME:-iam-proxy-italia.example.org}/CieOidcRp"
+      X509_EXPORT_DIR: /certs/x509
 
   cie-provider:
     profiles:
@@ -442,7 +446,8 @@ services:
     volumes:
       - "${WALLET_INSTANCE_CONFIG_DIR:-./wallet-instance-demo/config}:/application/config:rw"
       - "${WALLET_INSTANCE_CERTS_DIR:-./wallet-instance-demo/certs}:/certs:ro"
-      - "${WALLET_INSTANCE_X509_TRUST_DIR:-./certs/x509}:/certs/x509:ro"
+      # Nested under /certs fails: /certs is already a read-only bind for TLS.
+      - "${WALLET_INSTANCE_X509_TRUST_DIR:-./certs/x509}:/trusted_roots:rw"
       # - "${WALLET_INSTANCE_APP_DIR:-../../iam-proxy-italia-wallet-instance-demo/app}:/application/app:rw"
     environment:
       CONFIG_DIR: /application/config

@@ -258,6 +258,8 @@ X509_STATE_OR_PROVINCE_NAME = "Lazio"
 X509_LOCALITY_NAME = "Rome"
 X509_ORGANIZATION_NAME = "Example Wallet Trust Anchor"
 X509_COMMON_NAME = urlparse(OIDCFED_DEFAULT_TRUST_ANCHOR).hostname
+X509_CRL_URL = f"{OIDCFED_DEFAULT_TRUST_ANCHOR.rstrip('/')}/x509/crl.pem"
+X509_EXPORT_DIR = "/certs/x509"
 
 ENTITY_TYPE_LEAFS = [
     "openid_relying_party",
