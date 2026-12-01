@@ -2,6 +2,15 @@
 
 The script `scripts/gen_x509_chain_iam_proxy.py` generates a root CA, intermediate CA, and leaf certificate chain in PEM form for use in pyeudiw trust configuration (OpenID4VP backend and OpenID4VCI frontend). The **leaf certificate** is issued for a configurable FQDN and for the same key as `metadata_jwks[0]` in the target YAML, so the trust layer can validate the chain.
 
+## Directory and inline CAs together
+
+OpenID4VP and OpenID4VCI trust config accept **both** at the same time:
+
+- `certificate_authorities_dir` — every `.pem`/`.crt` in the folder is a trusted CA
+- `certificate_authorities` — inline PEM map (same as before)
+
+They are merged at runtime. The same CA key in inline **overrides** the directory entry. Demo default uses `certificate_authorities_dir: /certs/x509` with an empty inline map. Demo PKI is **two-tier** (IACA signs the leaf); intermediate CAs remain supported in chain resolution.
+
 ## Requirements
 
 - Python 3 with `cryptography` and `pyeudiw` (e.g. from [eudi-wallet-it-python](https://github.com/italia/eudi-wallet-it-python)).

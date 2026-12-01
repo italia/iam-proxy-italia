@@ -2954,7 +2954,7 @@ yaml = ["pyyaml (>=6.0.1)"]
 
 [[package]]
 name = "pyeudiw"
-version = "2.11.0"
+version = "2.12.0"
 description = "Python toolchain for building an OpenID4VP RP with a SATOSA backend compliant to the Italian Wallet Solution."
 optional = false
 python-versions = "*"
@@ -2987,8 +2987,8 @@ test = ["pytest", "pytest-mock"]
 [package.source]
 type = "git"
 url = "https://github.com/italia/eudi-wallet-it-python"
-reference = "2.11.0"
-resolved_reference = "5a4cd7f4ead732a926b181f815b4cb285a928cae"
+reference = "2.12.0"
+resolved_reference = "21e678c4b16d172543c99d998215c8e74bf34e7e"
 
 [[package]]
 name = "pyflakes"
@@ -4282,4 +4282,4 @@ test = ["flake8", "lxml", "msgpack", "pip-audit", "pyOpenSSL", "pygments", "pyte
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11.5,<4.0"
-content-hash = "92544638368051600e053e8cc37f1cac8ae6b42c6daa5c8cac838e658ea2ff52"
+content-hash = "d67e5fae56ac91d0b8ad1aeb6ef7c3f7108b3cedf7d8e63d223e75d31aca5373"
