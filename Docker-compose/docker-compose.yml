@@ -81,7 +81,7 @@ services:
       - iam-proxy-italia
 
   iam-proxy-italia:
-    image: ghcr.io/italia/iam-proxy-italia:v3.11.0
+    image: ghcr.io/italia/iam-proxy-italia:v3.12.0
     # Build the local Dockerfile when this tag is not on the registry.
     pull_policy: build
     build:
@@ -438,7 +438,7 @@ services:
       - oidc
       - wallet
       - wallet_instance_demo
-    image: ghcr.io/italia/iam-proxy-italia-wallet-instance-demo:1.5.0-1
+    image: ghcr.io/italia/iam-proxy-italia-wallet-instance-demo:1.6.0
     container_name: wallet-instance-demo
     restart: "no"
     ports:
