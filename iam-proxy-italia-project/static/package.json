@@ -34,8 +34,6 @@
     "vnu-jar": "^26.4.16"
   },
   "overrides": {
-    "glob": {
-      "minimatch": "^11.0.1"
-    }
+    "glob": "14.0.9"
   }
 }
