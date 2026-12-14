@@ -438,7 +438,7 @@ services:
       - oidc
       - wallet
       - wallet_instance_demo
-    image: ghcr.io/italia/iam-proxy-italia-wallet-instance-demo:1.7.0
+    image: ghcr.io/italia/iam-proxy-italia-wallet-instance-demo:1.8.0
     container_name: wallet-instance-demo
     restart: "no"
     ports:
