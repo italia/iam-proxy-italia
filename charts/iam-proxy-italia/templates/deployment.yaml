@@ -262,6 +262,13 @@ spec:
               mountPath: {{ .Values.configVolume.mountPath }}/metadata/sp
               readOnly: true
             {{- end }}
+            {{- with .Values.pyeudiw.certificateAuthorities }}
+            {{- if or .existingConfigMap .files }}
+            - name: x509-certificate-authorities
+              mountPath: {{ .mountPath }}
+              readOnly: true
+            {{- end }}
+            {{- end }}
             {{- with .Values.volumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -336,6 +343,11 @@ spec:
         - name: metadata-sp
           configMap:
             name: {{ include "iam-proxy-italia.fullname" . }}-metadata-sp
+        {{- end }}
+        {{- if or .Values.pyeudiw.certificateAuthorities.existingConfigMap .Values.pyeudiw.certificateAuthorities.files }}
+        - name: x509-certificate-authorities
+          configMap:
+            name: {{ .Values.pyeudiw.certificateAuthorities.existingConfigMap | default (printf "%s-x509-cas" (include "iam-proxy-italia.fullname" .)) }}
         {{- end }}
         {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}

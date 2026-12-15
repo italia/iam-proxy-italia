@@ -306,6 +306,25 @@ pyeudiw:
   # Leave empty to auto-generate from satosa.hostname
   federationClientId: ""
   x509ClientId: ""
+  certificateAuthorities:
+    mountPath: /certs/x509
+    existingConfigMap: ""
+    files: {}
+```
+
+Since v3.13.0 the OpenID4VP backend and the OpenID4VCI frontend load trusted X.509 CAs from
+`certificate_authorities_dir: /certs/x509`. pyeudiw fails at startup when that directory is missing.
+When you enable `pyeudiw_backend.yaml` or `openid4vci_frontend.yaml`, set
+`pyeudiw.certificateAuthorities.files` or `pyeudiw.certificateAuthorities.existingConfigMap`:
+
+```yaml
+pyeudiw:
+  certificateAuthorities:
+    files:
+      trust-anchor.example.org.pem: |
+        -----BEGIN CERTIFICATE-----
+        ...
+        -----END CERTIFICATE-----
 ```
 
 ### Other Standard Configurations

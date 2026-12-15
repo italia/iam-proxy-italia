@@ -340,6 +340,21 @@ pyeudiw:
   federationClientId: ""
   # X509 client ID (leave empty to auto-generate from hostname)
   x509ClientId: ""
+  # Trusted X.509 certificate authorities for the X509Handler of the OpenID4VP backend
+  # and of the OpenID4VCI frontend. pyeudiw loads every .pem, .crt or .cer file in
+  # certificate_authorities_dir and fails at startup when that directory is missing.
+  # The volume is mounted only when existingConfigMap or files is set.
+  certificateAuthorities:
+    # Keep it equal to certificate_authorities_dir in the pyeudiw configuration.
+    mountPath: /certs/x509
+    # Name of an existing ConfigMap with the CA files (takes precedence over files).
+    existingConfigMap: ""
+    # CA files rendered into a ConfigMap. The key is the file name.
+    files: {}
+    #  trust-anchor.example.org.pem: |
+    #    -----BEGIN CERTIFICATE-----
+    #    ...
+    #    -----END CERTIFICATE-----
 
 # SATOSA proxy_conf.yaml configuration
 proxyConf:

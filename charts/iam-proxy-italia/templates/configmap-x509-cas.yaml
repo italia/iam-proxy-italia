@@ -1,0 +1,15 @@
+{{- with .Values.pyeudiw.certificateAuthorities }}
+{{- if and .files (not .existingConfigMap) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iam-proxy-italia.fullname" $ }}-x509-cas
+  labels:
+    {{- include "iam-proxy-italia.labels" $ | nindent 4 }}
+data:
+  {{- range $name, $pem := .files }}
+  {{ $name }}: |
+{{ $pem | indent 4 }}
+  {{- end }}
+{{- end }}
+{{- end }}
