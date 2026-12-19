@@ -1,3 +1,7 @@
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 import pytest
 from unittest.mock import patch, MagicMock
 
@@ -81,6 +85,50 @@ def test_get_jwks_uri_exception():
     ):
         result = get_jwks(metadata, httpc_params={})
         assert result == []
+
+
+@pytest.fixture
+def jwks_server():
+    """Serve the given status and JSON body from a local HTTP server."""
+    servers = []
+
+    def _serve(body, status=200):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(body).encode())
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        servers.append(server)
+        return f"http://127.0.0.1:{server.server_port}/jwks.json"
+
+    yield _serve
+    for server in servers:
+        server.shutdown()
+        server.server_close()
+
+
+def test_get_jwks_uri(jwks_server):
+    httpc_params = {"connection": {"ssl": True}, "session": {"timeout": 4}}
+    metadata = {"jwks_uri": jwks_server({"keys": [{"kid": "1"}]})}
+    assert get_jwks(metadata, httpc_params) == [{"kid": "1"}]
+    # the same parameters are used for the following userinfo request
+    assert httpc_params == {"connection": {"ssl": True}, "session": {"timeout": 4}}
+
+
+@pytest.mark.parametrize("body, status", [
+    ({"error": "not found"}, 404),
+    ({"unexpected": []}, 200),
+])
+def test_get_jwks_uri_bad_response(jwks_server, body, status):
+    httpc_params = {"connection": {"ssl": True}, "session": {"timeout": 4}}
+    assert get_jwks({"jwks_uri": jwks_server(body, status)}, httpc_params) == []
 
 
 def test_get_jwks_signed_uri_exception():

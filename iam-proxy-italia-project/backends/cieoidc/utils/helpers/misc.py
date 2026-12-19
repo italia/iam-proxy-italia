@@ -306,10 +306,10 @@ def get_jwks(metadata: dict, httpc_params) -> dict:
     elif metadata.get('jwks_uri'):
         try:
             jwks_uri = metadata["jwks_uri"]
-            jwks_list = get_http_url(
-                [jwks_uri], httpc_params=httpc_params
-            )
-            jwks_list = json.loads(jwks_list[0])
+            response = get_http_url(
+                [jwks_uri], httpc_params=httpc_params, http_async=False
+            )[0]
+            jwks_list = response.json()["keys"]
         except Exception as e:
             logger.error(f"Failed to download jwks from {jwks_uri}: {e}")
     elif metadata.get('signed_jwks_uri'):
