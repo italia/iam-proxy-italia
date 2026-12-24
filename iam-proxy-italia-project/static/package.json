@@ -31,7 +31,7 @@
     "playwright": "^1.65.1",
     "stylelint": "^16.0.0",
     "stylelint-config-standard": "^36.0.0",
-    "vnu-jar": "^26.4.16"
+    "vnu-jar": "^26.12.22"
   },
   "overrides": {
     "glob": "14.0.9"
