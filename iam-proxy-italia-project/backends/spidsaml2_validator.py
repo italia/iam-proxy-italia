@@ -137,10 +137,7 @@ class Saml2ResponseValidator(object):
             )
             now = datetime.datetime.now(datetime.timezone.utc)
 
-            if now < issuerinstant_aware:
-                seconds = (issuerinstant_aware - now).seconds
-            else:
-                seconds = (now - issuerinstant_aware).seconds
+            seconds = int(abs((now - issuerinstant_aware).total_seconds()))
 
             if seconds > self.accepted_time_diff:
                 msg = (
