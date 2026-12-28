@@ -17,7 +17,7 @@ function help {
   echo ""
   echo "#### Options"
   echo "-a remove all builded after down, like -i, -d"
-  echo "-d remove django-so image after down"
+  echo "-d remove django_sp image after down"
   echo "-i remove iam-proxy-italia image after down"
   echo "-h print this help"
   echo ""
@@ -26,10 +26,13 @@ function help {
   echo ""
 }
 
+# $2 is the image name without registry and tag. The full reference comes from docker-compose.yml.
 function remove_image () {
   if [ "$1" == "true" ]; then
-    echo -e "Remove $2 docker image"
-    docker image rm $2
+    local image
+    image=$(docker compose -f docker-compose.yml --profile "*" config --images | grep -E "(^|/)$2:" | sort -u)
+    echo -e "Remove ${image} docker image"
+    docker image rm "${image}"
   fi
 }
 
@@ -62,7 +65,7 @@ done
 echo -e "\n"
 echo -e "Eseguo il down della composizione. \n"
 docker compose -f docker-compose.yml --profile "*" down -v --remove-orphans
-remove_image "$DJANGO_SP" "docker-compose-django_sp"
+remove_image "$DJANGO_SP" "iam-proxy-italia-djangosaml2_sp"
 remove_image "$IAM_PROXY_ITALIA" "iam-proxy-italia"
 
 for _h in "${SATOSA_HOSTNAME}" "${OPENID_CIE_PROVIDER_HOSTNAME}" "${TRUST_ANCHOR_HOSTNAME}" "${DEMO_WALLET_INSTANCE_HOSTNAME}"; do
