@@ -415,7 +415,7 @@ function help {
 # ==========================================================
 # 4. ARGUMENT PARSING (While loop)
 # ==========================================================
-while getopts ":febish" opt; do
+while getopts ":febsht" opt; do
   case ${opt} in
    f)
      SATOSA_CLEAN_DATA="true"
