@@ -152,6 +152,7 @@ in the "iam-proxy-italia" project.
         7. [US07-trust chains generation for providers](#TCOB-US07)
         8. [US08-single trust chain generation logic](#TCOB-US08)
         9. [US09-expired trust chains are built again](#TCOB-US09)
+        10. [US10-expired trust anchors are downloaded again](#TCOB-US10)
      4. [NOTES](#Notes-TCOB)
 14. [TEST_OIDC](#test_oidc)
      1. [Dependencies](#TOIDC-Dependencies)
@@ -853,6 +854,13 @@ Covered aspects:
 - A trust chain that is still valid is reused
 - An expired trust chain is built again
 - The new trust chain replaces the expired one for the provider URL with and without trailing slash
+
+#### TCOB-US10
+Validates how `_ensure_trust_anchors` treats the expiration of a trust anchor kept in memory.
+Covered aspects:
+- A trust anchor that is still valid is downloaded once
+- Only the expired trust anchor is downloaded again
+- An expired trust anchor is not used when it cannot be downloaded again
 
 #### Notes-TCOB
 - All cryptographic operations (JWKS validation, JWS creation) are fully mocked.

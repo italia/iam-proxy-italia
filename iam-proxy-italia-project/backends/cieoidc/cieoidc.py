@@ -97,7 +97,7 @@ class CieOidcBackend(BackendModule):
         super().__init__(callback, internal_attributes, base_url, name)
         self.config = module_config
         self.endpoints = {}
-        self._validated_trust_anchors: List[EntityStatement] = []
+        self._validated_trust_anchors: dict[str, EntityStatement] = {}
         self.trust_chain = self._generate_trust_chains()
         self._trust_chain_resolver = TrustChainResolver(
             self.trust_chain,
@@ -331,24 +331,28 @@ class CieOidcBackend(BackendModule):
         return trust_chain
 
     def _ensure_trust_anchors(self) -> List[EntityStatement]:
-        """Return a list of valid TAs."""
-        if not self._validated_trust_anchors:
+        """Return a list of valid TAs, downloading again those that have expired."""
+        anchors = self._validated_trust_anchors
+        if not anchors or any(_is_statement_expired(ta_ec) for ta_ec in anchors.values()):
             httpc_params = self.config["trust_chain"]["config"]["httpc_params"]
             ta_urls = self.config["trust_chain"]["config"]["trust_anchor"]
 
             for ta_url in ta_urls:
+                if ta_url in anchors and not _is_statement_expired(anchors[ta_url]):
+                    continue
                 try:
                     jwt = get_entity_configurations(ta_url, httpc_params=httpc_params)[0]
                     ta_ec = EntityStatement(jwt, httpc_params=httpc_params)
                     ta_ec.validate_by_itself()
-                    self._validated_trust_anchors.append(ta_ec)
+                    anchors[ta_url] = ta_ec
                 except Exception as e:
                     logger.error(f"Failed to validate TA {ta_url}: {e}")
 
-            if not self._validated_trust_anchors:
-                raise ValueError("No valid Trust Anchors could be loaded.")
+        valid = [ta_ec for ta_ec in anchors.values() if not _is_statement_expired(ta_ec)]
+        if not valid:
+            raise TrustChainNotFoundError("No valid Trust Anchors could be loaded.")
 
-        return self._validated_trust_anchors
+        return valid
 
     def get_or_build_trust_chain(self, provider_url: str) -> TrustChainBuilder:
         """

@@ -6,6 +6,7 @@ from unittest.mock import patch, MagicMock
 
 from satosa.context import Context
 from backends.cieoidc.cieoidc import CieOidcBackend
+from backends.cieoidc.utils.exceptions import TrustChainNotFoundError
 
 
 @pytest.fixture
@@ -255,3 +256,40 @@ def test_expired_trust_chain_is_built_again(backend):
         assert resolver.get_or_build(PROVIDER + "/") is fresh
 
     generate.assert_called_once()
+
+
+@patch("backends.cieoidc.cieoidc.get_entity_configurations", return_value=["jwt"])
+@patch("backends.cieoidc.cieoidc.EntityStatement")
+def test_valid_trust_anchor_is_downloaded_once(mock_entity_statement, mock_get_ec, backend):
+    anchor = _statement(3600, validate_by_itself=MagicMock())
+    mock_entity_statement.return_value = anchor
+
+    assert backend._ensure_trust_anchors() == [anchor]
+    assert backend._ensure_trust_anchors() == [anchor]
+
+    mock_get_ec.assert_called_once()
+
+
+@patch("backends.cieoidc.cieoidc.get_entity_configurations", return_value=["jwt"])
+@patch("backends.cieoidc.cieoidc.EntityStatement")
+def test_only_expired_trust_anchor_is_downloaded_again(mock_entity_statement, mock_get_ec, backend):
+    expiring, other = "http://trust-anchor.example.org:5002", "http://other-anchor.example.org"
+    backend.config["trust_chain"]["config"]["trust_anchor"] = [expiring, other]
+    valid = _statement(3600)
+    backend._validated_trust_anchors = {expiring: _statement(-1), other: valid}
+    fresh = _statement(3600, validate_by_itself=MagicMock())
+    mock_entity_statement.return_value = fresh
+
+    assert backend._ensure_trust_anchors() == [fresh, valid]
+
+    mock_get_ec.assert_called_once_with(expiring, httpc_params={})
+    fresh.validate_by_itself.assert_called_once()
+
+
+@patch("backends.cieoidc.cieoidc.get_entity_configurations", side_effect=ConnectionError)
+def test_expired_trust_anchor_is_not_used_when_unreachable(mock_get_ec, backend):
+    url = "http://trust-anchor.example.org:5002"
+    backend._validated_trust_anchors = {url: _statement(-1)}
+
+    with pytest.raises(TrustChainNotFoundError, match="No valid Trust Anchors"):
+        backend._ensure_trust_anchors()
