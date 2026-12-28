@@ -151,6 +151,7 @@ in the "iam-proxy-italia" project.
         6. [US06-metadata descriptor generation](#TCOB-US06)
         7. [US07-trust chains generation for providers](#TCOB-US07)
         8. [US08-single trust chain generation logic](#TCOB-US08)
+        9. [US09-expired trust chains are built again](#TCOB-US09)
      4. [NOTES](#Notes-TCOB)
 14. [TEST_OIDC](#test_oidc)
      1. [Dependencies](#TOIDC-Dependencies)
@@ -845,6 +846,13 @@ Covered aspects:
   - `apply_metadata_policy`
 - Correct return of the built trust chain object
 No real federation resolution is performed.
+
+#### TCOB-US09
+Validates how `TrustChainResolver` treats the expiration of a trust chain kept in memory.
+Covered aspects:
+- A trust chain that is still valid is reused
+- An expired trust chain is built again
+- The new trust chain replaces the expired one for the provider URL with and without trailing slash
 
 #### Notes-TCOB
 - All cryptographic operations (JWKS validation, JWS creation) are fully mocked.

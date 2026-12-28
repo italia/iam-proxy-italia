@@ -44,11 +44,18 @@ def _is_cache_expired(cached: TrustChainCache, now=None) -> bool:
     return t >= exp
 
 
+def _is_statement_expired(statement) -> bool:
+    """Return True if the entity statement has an ``exp`` in the past."""
+    exp = statement.payload.get("exp")
+    return isinstance(exp, (int, float)) and time.time() >= exp
+
+
 class TrustChainResolver:
     """
     Resolves trust chains from cache or builds them on-demand via discovery.
     When a provider is requested but not in the cache (e.g. startup failed),
     discovery is performed and the resulting trust chain is stored for reuse.
+    An expired trust chain counts as missing, so that it is built again.
     """
 
     def __init__(self, trust_chains: dict, build_callback):
@@ -60,7 +67,8 @@ class TrustChainResolver:
         self._build = build_callback
 
     def __contains__(self, key):
-        return key in self._chains
+        chain = self._chains.get(key)
+        return chain is not None and not _is_statement_expired(chain.subject_configuration)
 
     def __getitem__(self, key):
         return self._chains[key]
@@ -75,7 +83,7 @@ class TrustChainResolver:
             provider_url.rstrip("/"),
             provider_url + "/" if not provider_url.endswith("/") else None,
         ):
-            if key and key in self._chains:
+            if key and key in self:
                 return self._chains[key]
         return self._build(provider_url)
 
@@ -286,7 +294,7 @@ class CieOidcBackend(BackendModule):
         # but avoid silently overwriting an existing normalized entry.
         norm = url.rstrip("/") if url.endswith("/") else url + "/"
         if norm != url:
-            if norm in d:
+            if norm in d and not _is_statement_expired(d[norm].subject_configuration):
                 logger.warning(
                     "Duplicate provider URL variants configured: %s and %s; "
                     "keeping existing trust chain for %s",

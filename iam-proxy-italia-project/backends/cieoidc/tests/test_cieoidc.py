@@ -1,3 +1,6 @@
+import time
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import patch, MagicMock
 
@@ -212,3 +215,43 @@ def test_generate_trust_chain(mock_tcb):
     mock_tc.start.assert_called_once()
     mock_tc.apply_metadata_policy.assert_called_once()
     assert res == mock_tc
+
+
+PROVIDER = "http://cie-provider.example.org"
+
+
+def _statement(seconds_left, **attributes):
+    return SimpleNamespace(payload={"exp": int(time.time()) + seconds_left}, **attributes)
+
+
+def _chain(seconds_left):
+    return SimpleNamespace(subject_configuration=_statement(seconds_left))
+
+
+def test_valid_trust_chain_is_reused(backend):
+    chain = _chain(3600)
+    backend._add_to_dict(backend.trust_chain, PROVIDER, chain)
+    resolver = backend._trust_chain_resolver
+
+    with patch.object(CieOidcBackend, "generate_trust_chain") as generate:
+        assert PROVIDER in resolver
+        assert resolver.get_or_build(PROVIDER) is chain
+        assert resolver.get_or_build(PROVIDER + "/") is chain
+
+    generate.assert_not_called()
+
+
+def test_expired_trust_chain_is_built_again(backend):
+    backend._add_to_dict(backend.trust_chain, PROVIDER, _chain(-1))
+    resolver = backend._trust_chain_resolver
+    fresh = _chain(3600)
+
+    with patch.object(CieOidcBackend, "_ensure_trust_anchors", return_value=[MagicMock()]), \
+            patch.object(CieOidcBackend, "generate_trust_chain", return_value=fresh) as generate:
+        assert PROVIDER not in resolver
+        assert PROVIDER + "/" not in resolver
+        assert resolver.get_or_build(PROVIDER) is fresh
+        # both URL variants now point to the new chain
+        assert resolver.get_or_build(PROVIDER + "/") is fresh
+
+    generate.assert_called_once()
