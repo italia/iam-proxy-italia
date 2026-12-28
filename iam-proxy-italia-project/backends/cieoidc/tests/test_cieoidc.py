@@ -1,8 +1,12 @@
+import time
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import patch, MagicMock
 
 from satosa.context import Context
 from backends.cieoidc.cieoidc import CieOidcBackend
+from backends.cieoidc.utils.exceptions import TrustChainNotFoundError
 
 
 @pytest.fixture
@@ -212,3 +216,80 @@ def test_generate_trust_chain(mock_tcb):
     mock_tc.start.assert_called_once()
     mock_tc.apply_metadata_policy.assert_called_once()
     assert res == mock_tc
+
+
+PROVIDER = "http://cie-provider.example.org"
+
+
+def _statement(seconds_left, **attributes):
+    return SimpleNamespace(payload={"exp": int(time.time()) + seconds_left}, **attributes)
+
+
+def _chain(seconds_left):
+    return SimpleNamespace(subject_configuration=_statement(seconds_left))
+
+
+def test_valid_trust_chain_is_reused(backend):
+    chain = _chain(3600)
+    backend._add_to_dict(backend.trust_chain, PROVIDER, chain)
+    resolver = backend._trust_chain_resolver
+
+    with patch.object(CieOidcBackend, "generate_trust_chain") as generate:
+        assert PROVIDER in resolver
+        assert resolver.get_or_build(PROVIDER) is chain
+        assert resolver.get_or_build(PROVIDER + "/") is chain
+
+    generate.assert_not_called()
+
+
+def test_expired_trust_chain_is_built_again(backend):
+    backend._add_to_dict(backend.trust_chain, PROVIDER, _chain(-1))
+    resolver = backend._trust_chain_resolver
+    fresh = _chain(3600)
+
+    with patch.object(CieOidcBackend, "_ensure_trust_anchors", return_value=[MagicMock()]), \
+            patch.object(CieOidcBackend, "generate_trust_chain", return_value=fresh) as generate:
+        assert PROVIDER not in resolver
+        assert PROVIDER + "/" not in resolver
+        assert resolver.get_or_build(PROVIDER) is fresh
+        # both URL variants now point to the new chain
+        assert resolver.get_or_build(PROVIDER + "/") is fresh
+
+    generate.assert_called_once()
+
+
+@patch("backends.cieoidc.cieoidc.get_entity_configurations", return_value=["jwt"])
+@patch("backends.cieoidc.cieoidc.EntityStatement")
+def test_valid_trust_anchor_is_downloaded_once(mock_entity_statement, mock_get_ec, backend):
+    anchor = _statement(3600, validate_by_itself=MagicMock())
+    mock_entity_statement.return_value = anchor
+
+    assert backend._ensure_trust_anchors() == [anchor]
+    assert backend._ensure_trust_anchors() == [anchor]
+
+    mock_get_ec.assert_called_once()
+
+
+@patch("backends.cieoidc.cieoidc.get_entity_configurations", return_value=["jwt"])
+@patch("backends.cieoidc.cieoidc.EntityStatement")
+def test_only_expired_trust_anchor_is_downloaded_again(mock_entity_statement, mock_get_ec, backend):
+    expiring, other = "http://trust-anchor.example.org:5002", "http://other-anchor.example.org"
+    backend.config["trust_chain"]["config"]["trust_anchor"] = [expiring, other]
+    valid = _statement(3600)
+    backend._validated_trust_anchors = {expiring: _statement(-1), other: valid}
+    fresh = _statement(3600, validate_by_itself=MagicMock())
+    mock_entity_statement.return_value = fresh
+
+    assert backend._ensure_trust_anchors() == [fresh, valid]
+
+    mock_get_ec.assert_called_once_with(expiring, httpc_params={})
+    fresh.validate_by_itself.assert_called_once()
+
+
+@patch("backends.cieoidc.cieoidc.get_entity_configurations", side_effect=ConnectionError)
+def test_expired_trust_anchor_is_not_used_when_unreachable(mock_get_ec, backend):
+    url = "http://trust-anchor.example.org:5002"
+    backend._validated_trust_anchors = {url: _statement(-1)}
+
+    with pytest.raises(TrustChainNotFoundError, match="No valid Trust Anchors"):
+        backend._ensure_trust_anchors()
