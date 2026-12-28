@@ -8,6 +8,8 @@ export TRUST_ANCHOR_HOSTNAME="${TRUST_ANCHOR_HOSTNAME:-$DEFAULT_TRUST_ANCHOR_HOS
 export OPENID_CIE_PROVIDER_HOSTNAME="${OPENID_CIE_PROVIDER_HOSTNAME:-$DEFAULT_OPENID_CIE_PROVIDER_HOSTNAME}"
 DEFAULT_DEMO_WALLET_INSTANCE_HOSTNAME="demo-wi.example.org"
 export DEMO_WALLET_INSTANCE_HOSTNAME="${DEMO_WALLET_INSTANCE_HOSTNAME:-$DEFAULT_DEMO_WALLET_INSTANCE_HOSTNAME}"
+# Hostnames of the PagoPA conformance tool, added to /etc/hosts by run-docker-compose.sh
+WCT_HOSTNAMES=("trust-anchor.wct.example.org" "wallet-provider.wct.example.org" "credential-issuer.wct.example.org")
 
 function help {
   echo ""
@@ -21,7 +23,7 @@ function help {
   echo "-i remove iam-proxy-italia image after down"
   echo "-h print this help"
   echo ""
-  echo "If present, SATOSA_HOSTNAME (${SATOSA_HOSTNAME}), demo hostnames (${OPENID_CIE_PROVIDER_HOSTNAME}, ${TRUST_ANCHOR_HOSTNAME}, ${DEMO_WALLET_INSTANCE_HOSTNAME}) are removed from /etc/hosts (see run-docker-compose.sh -h)."
+  echo "If present, SATOSA_HOSTNAME (${SATOSA_HOSTNAME}), demo hostnames (${OPENID_CIE_PROVIDER_HOSTNAME}, ${TRUST_ANCHOR_HOSTNAME}, ${DEMO_WALLET_INSTANCE_HOSTNAME}, ${WCT_HOSTNAMES[*]}) are removed from /etc/hosts (see run-docker-compose.sh -h)."
   echo "The iam-proxy-italia Docker network is retained (external) to avoid host network interface teardown that can disconnect the machine from the internet."
   echo ""
 }
@@ -68,7 +70,7 @@ docker compose -f docker-compose.yml --profile "*" down -v --remove-orphans
 remove_image "$DJANGO_SP" "iam-proxy-italia-djangosaml2_sp"
 remove_image "$IAM_PROXY_ITALIA" "iam-proxy-italia"
 
-for _h in "${SATOSA_HOSTNAME}" "${OPENID_CIE_PROVIDER_HOSTNAME}" "${TRUST_ANCHOR_HOSTNAME}" "${DEMO_WALLET_INSTANCE_HOSTNAME}"; do
+for _h in "${SATOSA_HOSTNAME}" "${OPENID_CIE_PROVIDER_HOSTNAME}" "${TRUST_ANCHOR_HOSTNAME}" "${DEMO_WALLET_INSTANCE_HOSTNAME}" "${WCT_HOSTNAMES[@]}"; do
   if grep -q "${_h}" /etc/hosts 2>/dev/null; then
     tmp=$(mktemp)
     grep -v "${_h}" /etc/hosts > "$tmp"
